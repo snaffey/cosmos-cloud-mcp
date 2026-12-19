@@ -1,0 +1,4 @@
+node_modules/
+openapi.cache.json
+.env
+*.log
