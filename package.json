@@ -1,6 +1,7 @@
 {
   "name": "cosmos-cloud-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
+  "mcpName": "io.github.snaffey/cosmos-cloud-mcp",
   "description": "MCP server to manage a Cosmos Cloud (Cosmos-Server) homelab from Claude and other MCP clients: ServApps, logs, routes and the full REST API",
   "type": "module",
   "main": "server.js",
@@ -26,7 +27,8 @@
     "homelab",
     "self-hosted",
     "docker",
-    "claude"
+    "claude",
+    "mcp-registry"
   ],
   "license": "MIT",
   "author": "snaffey",
