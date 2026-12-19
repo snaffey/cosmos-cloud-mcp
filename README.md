@@ -1,5 +1,9 @@
 # cosmos-cloud-mcp
 
+[![npm](https://img.shields.io/npm/v/cosmos-cloud-mcp)](https://www.npmjs.com/package/cosmos-cloud-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.snaffey%2Fcosmos--cloud--mcp-6E56CF)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.snaffey/cosmos-cloud-mcp)
+
 An [MCP](https://modelcontextprotocol.io) server for [Cosmos Cloud](https://github.com/azukaar/Cosmos-Server) (Cosmos-Server). It lets Claude, or any other MCP client, look after your self-hosted server: list ServApps, read logs, restart or recreate containers, deploy compose stacks, manage reverse-proxy routes and call any endpoint of the Cosmos REST API.
 
 It authenticates with a Cosmos **API token**, so your admin password is never involved and you can limit or revoke access at any time.
@@ -31,11 +35,7 @@ Tools that delete or change configuration carry the MCP `destructiveHint`, so cl
 
 ## Setup
 
-```bash
-git clone https://github.com/snaffey/cosmos-cloud-mcp.git
-cd cosmos-cloud-mcp
-npm install
-```
+There is nothing to install: MCP clients run the server with `npx cosmos-cloud-mcp`. You only need a token and a few lines of client configuration.
 
 ### 1. Create an API token in Cosmos
 
@@ -56,7 +56,7 @@ Add **Credentials Read** only if you want it to see environment variables that h
 claude mcp add cosmos --scope user \
   -e COSMOS_URL=https://cosmos.example.com \
   -e COSMOS_TOKEN=cosmos_xxx \
-  -- node /path/to/cosmos-cloud-mcp/server.js
+  -- npx -y cosmos-cloud-mcp
 ```
 
 **Claude Desktop and other clients** (`claude_desktop_config.json` or equivalent)
@@ -65,8 +65,8 @@ claude mcp add cosmos --scope user \
 {
   "mcpServers": {
     "cosmos": {
-      "command": "node",
-      "args": ["/path/to/cosmos-cloud-mcp/server.js"],
+      "command": "npx",
+      "args": ["-y", "cosmos-cloud-mcp"],
       "env": {
         "COSMOS_URL": "https://cosmos.example.com",
         "COSMOS_TOKEN": "cosmos_xxx"
@@ -104,15 +104,24 @@ Restart the client, then try *"show me the status of my Cosmos server"* or *"why
 
 Servidor MCP para gerir um servidor [Cosmos Cloud](https://github.com/azukaar/Cosmos-Server) a partir do Claude ou de outro cliente MCP: ServApps, logs, rotas e toda a API REST, com um token de API.
 
-1. `npm install`
-2. No Cosmos, cria um token em **Settings → API Tokens** com as permissões que queres dar (ver a tabela acima).
-3. Regista o servidor:
+1. No Cosmos, cria um token em **Settings → API Tokens** com as permissões que queres dar (ver a tabela acima).
+2. Regista o servidor (não é preciso instalar nada, o `npx` trata disso):
 
 ```bash
-claude mcp add cosmos --scope user -e COSMOS_URL=https://cosmos.exemplo.pt -e COSMOS_TOKEN=cosmos_xxx -- node /caminho/para/cosmos-cloud-mcp/server.js
+claude mcp add cosmos --scope user -e COSMOS_URL=https://cosmos.exemplo.pt -e COSMOS_TOKEN=cosmos_xxx -- npx -y cosmos-cloud-mcp
 ```
 
 As descrições das ferramentas estão em inglês, mas podes falar com o assistente em português.
+
+## Running from source
+
+```bash
+git clone https://github.com/snaffey/cosmos-cloud-mcp.git
+cd cosmos-cloud-mcp
+npm install
+```
+
+Then use `node /path/to/cosmos-cloud-mcp/server.js` instead of `npx -y cosmos-cloud-mcp` in the client configuration.
 
 ## Disclaimer
 

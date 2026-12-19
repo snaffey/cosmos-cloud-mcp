@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.snaffey/cosmos-cloud-mcp",
+  "title": "Cosmos Cloud",
+  "description": "Manage a Cosmos Cloud server: ServApps, logs, routes and the full REST API",
+  "repository": {
+    "url": "https://github.com/snaffey/cosmos-cloud-mcp",
+    "source": "github"
+  },
+  "version": "1.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "cosmos-cloud-mcp",
+      "version": "1.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "COSMOS_URL",
+          "description": "URL of your Cosmos panel, e.g. https://cosmos.example.com",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "COSMOS_TOKEN",
+          "description": "Cosmos API token from Settings > API Tokens (starts with cosmos_)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "COSMOS_INSECURE_TLS",
+          "description": "Set to 1 to accept self-signed certificates (local network only)",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
