@@ -112,7 +112,7 @@ Servidor MCP para gerir um servidor [Cosmos Cloud](https://github.com/azukaar/Co
 claude mcp add cosmos --scope user -e COSMOS_URL=https://cosmos.exemplo.pt -e COSMOS_TOKEN=cosmos_xxx -- node /caminho/para/cosmos-cloud-mcp/server.js
 ```
 
-As mensagens e descrições das ferramentas estão em português.
+As descrições das ferramentas estão em inglês, mas podes falar com o assistente em português.
 
 ## Disclaimer
 
