@@ -1,0 +1,46 @@
+{
+  "name": "cosmos-cloud-mcp",
+  "version": "1.0.0",
+  "description": "MCP server to manage a Cosmos Cloud (Cosmos-Server) homelab from Claude and other MCP clients: ServApps, logs, routes and the full REST API",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "cosmos-cloud-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.76"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "cosmos-cloud",
+    "cosmos-server",
+    "homelab",
+    "self-hosted",
+    "docker",
+    "claude"
+  ],
+  "license": "MIT",
+  "author": "snaffey",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snaffey/cosmos-cloud-mcp.git"
+  },
+  "homepage": "https://github.com/snaffey/cosmos-cloud-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/snaffey/cosmos-cloud-mcp/issues"
+  },
+  "files": [
+    "server.js",
+    "README.md",
+    "LICENSE"
+  ]
+}
