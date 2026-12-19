@@ -146,7 +146,7 @@ function summarizeContainer(c) {
 }
 
 // ---------- server ----------
-const server = new McpServer({ name: "cosmos-cloud", version: "1.1.0" });
+const server = new McpServer({ name: "cosmos-cloud", version: "1.1.1" });
 
 const READ = { readOnlyHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
