@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Servidor MCP para o Cosmos Cloud (https://github.com/azukaar/Cosmos-Server).
-// Fala com a API REST do Cosmos usando um token de API (Bearer).
+// MCP server for Cosmos Cloud (https://github.com/azukaar/Cosmos-Server).
+// Talks to the Cosmos REST API with an API token (Bearer).
 //
-// Variáveis de ambiente:
-//   COSMOS_URL           endereço do painel, ex.: https://cosmos.exemplo.pt
-//   COSMOS_TOKEN         token de API criado em Settings → API Tokens (começa por cosmos_)
-//   COSMOS_INSECURE_TLS  "1" para aceitar certificados auto-assinados (só em rede local)
-//   COSMOS_OPENAPI_URL   (opcional) de onde descarregar a especificação OpenAPI do Cosmos
+// Environment variables:
+//   COSMOS_URL           URL of the Cosmos panel, e.g. https://cosmos.example.com
+//   COSMOS_TOKEN         API token created in Settings → API Tokens (starts with cosmos_)
+//   COSMOS_INSECURE_TLS  "1" to accept self-signed certificates (local network only)
+//   COSMOS_OPENAPI_URL   (optional) where to download the Cosmos OpenAPI spec from
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -22,12 +22,12 @@ const MAX_TEXT = 60_000;
 
 if (process.env.COSMOS_INSECURE_TLS === "1") {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-  console.error("[cosmos-mcp] Aviso: verificação TLS desligada (COSMOS_INSECURE_TLS=1).");
+  console.error("[cosmos-mcp] Warning: TLS verification disabled (COSMOS_INSECURE_TLS=1).");
 }
 
-// ---------- especificação OpenAPI (para pesquisar endpoints) ----------
-// A especificação pertence ao projeto Cosmos-Server e não vem com este pacote:
-// é descarregada do repositório oficial e guardada em cache durante 7 dias.
+// ---------- OpenAPI spec (for endpoint search) ----------
+// The spec belongs to the Cosmos-Server project and is not shipped with this package:
+// it is downloaded from the official repository and cached for 7 days.
 const SPEC_URL =
   process.env.COSMOS_OPENAPI_URL ||
   "https://raw.githubusercontent.com/azukaar/Cosmos-Server/master/api-docs/openapi.json";
@@ -47,26 +47,26 @@ async function getSpec() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     spec = JSON.parse(text);
-    try { writeFileSync(SPEC_CACHE, text, "utf8"); } catch { /* pasta só de leitura */ }
+    try { writeFileSync(SPEC_CACHE, text, "utf8"); } catch { /* read-only folder */ }
   } catch (err) {
-    if (!cached) throw new Error(`Não consegui descarregar a especificação OpenAPI de ${SPEC_URL}: ${err.message}`);
-    spec = JSON.parse(readFileSync(SPEC_CACHE, "utf8")); // cache antiga é melhor que nada
+    if (!cached) throw new Error(`Could not download the OpenAPI spec from ${SPEC_URL}: ${err.message}`);
+    spec = JSON.parse(readFileSync(SPEC_CACHE, "utf8")); // a stale cache beats nothing
   }
   return spec;
 }
 
-// ---------- cliente HTTP ----------
+// ---------- HTTP client ----------
 function normalizePath(path) {
   let p = path.trim();
-  if (/^https?:\/\//i.test(p)) throw new Error("Indica só o caminho (ex.: /api/servapps), não um URL completo.");
+  if (/^https?:\/\//i.test(p)) throw new Error("Pass only the path (e.g. /api/servapps), not a full URL.");
   if (!p.startsWith("/")) p = "/" + p;
   if (!p.startsWith("/cosmos/")) p = "/cosmos" + p;
   return p;
 }
 
 async function cosmos(method, path, { query, body, timeoutMs = 60_000 } = {}) {
-  if (!BASE_URL) throw new Error("COSMOS_URL não está definido.");
-  if (!TOKEN) throw new Error("COSMOS_TOKEN não está definido.");
+  if (!BASE_URL) throw new Error("COSMOS_URL is not set.");
+  if (!TOKEN) throw new Error("COSMOS_TOKEN is not set.");
 
   const url = new URL(BASE_URL + normalizePath(path));
   for (const [k, v] of Object.entries(query || {})) {
@@ -85,7 +85,7 @@ async function cosmos(method, path, { query, body, timeoutMs = 60_000 } = {}) {
     res = await fetch(url, init);
   } catch (err) {
     const cause = err?.cause?.code || err?.cause?.message || err.message;
-    throw new Error(`Não consegui ligar a ${url.origin}: ${cause}`);
+    throw new Error(`Could not connect to ${url.origin}: ${cause}`);
   }
 
   const text = await res.text();
@@ -99,26 +99,26 @@ async function cosmos(method, path, { query, body, timeoutMs = 60_000 } = {}) {
   if (!res.ok) {
     const msg = typeof data === "object" && data ? data.message || data.error || JSON.stringify(data) : text;
     const hint =
-      res.status === 401 ? " (token inválido ou expirado)" :
-      res.status === 403 ? " (o token não tem permissão para esta ação)" : "";
-    throw new Error(`Cosmos respondeu ${res.status}${hint}: ${String(msg).slice(0, 2000)}`);
+      res.status === 401 ? " (invalid or expired token)" :
+      res.status === 403 ? " (the token lacks permission for this action)" : "";
+    throw new Error(`Cosmos returned ${res.status}${hint}: ${String(msg).slice(0, 2000)}`);
   }
   return data;
 }
 
-// Respostas normais do Cosmos vêm como { status: "OK", data: ... }
+// Regular Cosmos responses look like { status: "OK", data: ... }
 const unwrap = (r) => (r && typeof r === "object" && "data" in r ? r.data : r);
 
 function ok(value) {
   let text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
   if (text.length > MAX_TEXT) {
-    text = text.slice(0, MAX_TEXT) + `\n\n[… resposta cortada: ${text.length} caracteres no total]`;
+    text = text.slice(0, MAX_TEXT) + `\n\n[… response truncated: ${text.length} characters in total]`;
   }
   return { content: [{ type: "text", text }] };
 }
 
 function fail(err) {
-  return { content: [{ type: "text", text: `Erro: ${err.message}` }], isError: true };
+  return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
 }
 
 const run = (fn) => async (args) => {
@@ -145,8 +145,8 @@ function summarizeContainer(c) {
   };
 }
 
-// ---------- servidor ----------
-const server = new McpServer({ name: "cosmos-cloud", version: "1.0.0" });
+// ---------- server ----------
+const server = new McpServer({ name: "cosmos-cloud", version: "1.1.0" });
 
 const READ = { readOnlyHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
@@ -155,8 +155,8 @@ const DANGER = { readOnlyHint: false, destructiveHint: true, openWorldHint: true
 server.registerTool(
   "cosmos_status",
   {
-    title: "Estado do servidor",
-    description: "Estado geral do servidor Cosmos: versão, HTTPS, base de dados, Docker, avisos e atualizações disponíveis.",
+    title: "Server status",
+    description: "Overall status of the Cosmos server: version, HTTPS, database, Docker, warnings and available updates.",
     annotations: READ,
   },
   run(async () => unwrap(await cosmos("GET", "/api/status")))
@@ -165,11 +165,11 @@ server.registerTool(
 server.registerTool(
   "cosmos_list_servapps",
   {
-    title: "Listar ServApps",
-    description: "Lista os contentores (ServApps) com nome, imagem, estado e portas. Usa 'filter' para procurar por nome ou imagem e 'raw' para receber o objeto Docker completo.",
+    title: "List ServApps",
+    description: "List containers (ServApps) with name, image, state and ports. Use 'filter' to search by name or image and 'raw' to get the full Docker objects.",
     inputSchema: {
-      filter: z.string().optional().describe("Texto a procurar no nome ou na imagem"),
-      raw: z.boolean().optional().describe("Devolver os dados completos em vez do resumo"),
+      filter: z.string().optional().describe("Text to look for in the name or image"),
+      raw: z.boolean().optional().describe("Return the full data instead of the summary"),
     },
     annotations: READ,
   },
@@ -186,9 +186,9 @@ server.registerTool(
 server.registerTool(
   "cosmos_get_servapp",
   {
-    title: "Detalhes de um ServApp",
-    description: "Devolve a inspeção completa de um contentor (configuração, variáveis, volumes, redes, labels, estado).",
-    inputSchema: { name: z.string().describe("Nome ou ID do contentor") },
+    title: "ServApp details",
+    description: "Full inspection of a container (configuration, environment, volumes, networks, labels, state and health checks).",
+    inputSchema: { name: z.string().describe("Container name or ID") },
     annotations: READ,
   },
   run(async ({ name }) => unwrap(await cosmos("GET", `/api/servapps/${enc(name)}/`)))
@@ -197,13 +197,13 @@ server.registerTool(
 server.registerTool(
   "cosmos_get_logs",
   {
-    title: "Logs de um ServApp",
-    description: "Lê os logs de um contentor. Pode filtrar por texto ou mostrar só erros.",
+    title: "ServApp logs",
+    description: "Read a container's logs. Can filter by text or show errors only.",
     inputSchema: {
-      name: z.string().describe("Nome ou ID do contentor"),
-      limit: z.number().int().min(50).max(5000).optional().describe("Número de linhas (mínimo 50, por omissão 150)"),
-      search: z.string().optional().describe("Só linhas que contenham este texto"),
-      errorOnly: z.boolean().optional().describe("Só linhas de erro"),
+      name: z.string().describe("Container name or ID"),
+      limit: z.number().int().min(50).max(5000).optional().describe("Number of lines (minimum 50, default 150)"),
+      search: z.string().optional().describe("Only lines containing this text"),
+      errorOnly: z.boolean().optional().describe("Only error lines"),
     },
     annotations: READ,
   },
@@ -223,11 +223,11 @@ server.registerTool(
 server.registerTool(
   "cosmos_manage_servapp",
   {
-    title: "Gerir um ServApp",
+    title: "Manage a ServApp",
     description:
-      "Executa uma ação num contentor: start, stop, restart, pause, unpause, recreate, update (puxa a imagem nova e recria), kill ou remove. 'remove' apaga o contentor; os volumes nomeados ficam.",
+      "Run an action on a container: start, stop, restart, pause, unpause, recreate, update (pulls the new image and recreates), kill or remove. 'remove' deletes the container and only works once it is stopped; named volumes are kept.",
     inputSchema: {
-      name: z.string().describe("Nome ou ID do contentor"),
+      name: z.string().describe("Container name or ID"),
       action: z.enum(["start", "stop", "restart", "kill", "remove", "pause", "unpause", "recreate", "update"]),
     },
     annotations: DANGER,
@@ -242,9 +242,9 @@ server.registerTool(
 server.registerTool(
   "cosmos_export_servapp",
   {
-    title: "Exportar ServApp como compose",
-    description: "Exporta a configuração de um contentor no formato compose JSON do Cosmos (útil para copiar ou alterar e voltar a criar).",
-    inputSchema: { name: z.string().describe("Nome ou ID do contentor") },
+    title: "Export ServApp as compose",
+    description: "Export a container's configuration as Cosmos compose JSON (useful to copy it, or to change it and create it again).",
+    inputSchema: { name: z.string().describe("Container name or ID") },
     annotations: READ,
   },
   run(async ({ name }) => unwrap(await cosmos("GET", `/api/servapps/${enc(name)}/export`)))
@@ -253,11 +253,11 @@ server.registerTool(
 server.registerTool(
   "cosmos_create_service",
   {
-    title: "Criar serviço (compose)",
+    title: "Create service (compose)",
     description:
-      "Cria contentores, redes e volumes a partir de um compose no formato JSON do Cosmos: { services: {...}, networks: {...}, volumes: {...} }. Se algo falhar, o Cosmos desfaz as alterações. Devolve o registo da criação.",
+      "Create containers, networks and volumes from a Cosmos compose JSON: { services: {...}, networks: {...}, volumes: {...} }. Declare every network a service joins under top-level 'networks'; existing ones are reused. If anything fails, Cosmos rolls the changes back. Returns the creation log.",
     inputSchema: {
-      compose: z.record(z.any()).describe("Objeto compose com 'services' e, se preciso, 'networks' e 'volumes'"),
+      compose: z.record(z.any()).describe("Compose object with 'services' and, when needed, 'networks' and 'volumes'"),
     },
     annotations: WRITE,
   },
@@ -266,7 +266,7 @@ server.registerTool(
     const log = typeof r === "string" ? r : JSON.stringify(r, null, 2);
     const failed = /\[OPERATION FAILED\]|\[ERROR\]/.test(log);
     const tail = log.trim().split("\n").slice(-60).join("\n");
-    if (failed) throw new Error(`A criação falhou e foi revertida:\n${tail}`);
+    if (failed) throw new Error(`Creation failed and was rolled back:\n${tail}`);
     return tail;
   })
 );
@@ -274,16 +274,18 @@ server.registerTool(
 server.registerTool(
   "cosmos_list_routes",
   {
-    title: "Listar rotas (URLs)",
-    description: "Lista as rotas do reverse proxy do Cosmos (domínio, destino, autenticação, modo).",
-    inputSchema: { filter: z.string().optional().describe("Texto a procurar no nome, host ou destino") },
+    title: "List routes (URLs)",
+    description: "List the Cosmos reverse-proxy routes (domain, target, authentication, mode).",
+    inputSchema: { filter: z.string().optional().describe("Text to look for in the route name, host or target") },
     annotations: READ,
   },
   run(async ({ filter }) => {
     let routes = unwrap(await cosmos("GET", "/api/routes")) || [];
     if (filter && Array.isArray(routes)) {
       const f = filter.toLowerCase();
-      routes = routes.filter((r) => JSON.stringify([r.name, r.host, r.target]).toLowerCase().includes(f));
+      routes = routes.filter((r) =>
+        JSON.stringify([r.Name ?? r.name, r.Host ?? r.host, r.Target ?? r.target]).toLowerCase().includes(f)
+      );
     }
     return routes;
   })
@@ -292,9 +294,9 @@ server.registerTool(
 const routeSchema = z
   .object({
     name: z.string(),
-    target: z.string().describe("Destino, ex.: http://TvVoo:5000"),
-    mode: z.string().optional().describe("SERVAPP, PROXY, STATIC, SPA ou REDIRECT"),
-    host: z.string().optional().describe("Domínio, ex.: tvvoo.exemplo.pt"),
+    target: z.string().describe("Target, e.g. http://my-container:8080"),
+    mode: z.string().optional().describe("SERVAPP, PROXY, STATIC, SPA or REDIRECT"),
+    host: z.string().optional().describe("Domain, e.g. app.example.com"),
     useHost: z.boolean().optional(),
     pathPrefix: z.string().optional(),
     usePathPrefix: z.boolean().optional(),
@@ -305,49 +307,49 @@ const routeSchema = z
 server.registerTool(
   "cosmos_create_route",
   {
-    title: "Criar rota (URL)",
+    title: "Create route (URL)",
     description:
-      "Cria uma rota no reverse proxy. Para um ServApp: mode 'SERVAPP', target 'http://<contentor>:<porta>', host com o domínio e useHost true. Aceita qualquer campo de utils.ProxyRouteConfig.",
+      "Create a reverse-proxy route. For a ServApp: mode 'SERVAPP', target 'http://<container>:<port>', host set to the domain and useHost true. Accepts any field of utils.ProxyRouteConfig.",
     inputSchema: { route: routeSchema },
     annotations: WRITE,
   },
-  run(async ({ route }) => unwrap(await cosmos("POST", "/api/routes", { body: route })) ?? "Rota criada.")
+  run(async ({ route }) => unwrap(await cosmos("POST", "/api/routes", { body: route })) ?? "Route created.")
 );
 
 server.registerTool(
   "cosmos_update_route",
   {
-    title: "Alterar rota (URL)",
-    description: "Substitui a configuração de uma rota existente. Lê-a primeiro com cosmos_list_routes e envia o objeto completo alterado.",
+    title: "Update route (URL)",
+    description: "Replace the configuration of an existing route. Read it first with cosmos_list_routes and send the full, changed object.",
     inputSchema: {
-      name: z.string().describe("Nome atual da rota"),
+      name: z.string().describe("Current route name"),
       route: routeSchema,
     },
     annotations: DANGER,
   },
-  run(async ({ name, route }) => unwrap(await cosmos("PUT", `/api/routes/${encodeURIComponent(name)}`, { body: route })) ?? "Rota alterada.")
+  run(async ({ name, route }) => unwrap(await cosmos("PUT", `/api/routes/${encodeURIComponent(name)}`, { body: route })) ?? "Route updated.")
 );
 
 server.registerTool(
   "cosmos_delete_route",
   {
-    title: "Apagar rota (URL)",
-    description: "Apaga uma rota do reverse proxy.",
-    inputSchema: { name: z.string().describe("Nome da rota") },
+    title: "Delete route (URL)",
+    description: "Delete a reverse-proxy route.",
+    inputSchema: { name: z.string().describe("Route name") },
     annotations: DANGER,
   },
-  run(async ({ name }) => unwrap(await cosmos("DELETE", `/api/routes/${encodeURIComponent(name)}`)) ?? "Rota apagada.")
+  run(async ({ name }) => unwrap(await cosmos("DELETE", `/api/routes/${encodeURIComponent(name)}`)) ?? "Route deleted.")
 );
 
 server.registerTool(
   "cosmos_find_endpoints",
   {
-    title: "Procurar endpoints da API",
+    title: "Search API endpoints",
     description:
-      "Pesquisa a especificação OpenAPI do Cosmos (cerca de 200 endpoints: backups, utilizadores, volumes, redes, cron, alertas, configuração, Constellation, etc.). Devolve método, caminho, resumo e parâmetros. Usa antes de cosmos_api_request.",
+      "Search the Cosmos OpenAPI spec (about 200 endpoints: backups, users, volumes, networks, cron, alerts, configuration, Constellation, etc.). Returns method, path, summary and parameters. Use it before cosmos_api_request.",
     inputSchema: {
-      query: z.string().describe("Palavras a procurar no caminho, resumo, descrição ou etiqueta (ex.: 'backup', 'volume', 'users')"),
-      details: z.boolean().optional().describe("Incluir esquema do corpo do pedido"),
+      query: z.string().describe("Words to look for in the path, summary, description or tag (e.g. 'backup', 'volume', 'users')"),
+      details: z.boolean().optional().describe("Include the request body schema"),
     },
     annotations: READ,
   },
@@ -363,7 +365,7 @@ server.registerTool(
           method: method.toUpperCase(),
           path,
           summary: op.summary,
-          params: (op.parameters || []).map((p) => `${p.name} (${p.in}${p.required ? ", obrigatório" : ""})`),
+          params: (op.parameters || []).map((p) => `${p.name} (${p.in}${p.required ? ", required" : ""})`),
         };
         if (op.description && op.description !== op.summary) item.description = op.description;
         if (details && op.requestBody) {
@@ -373,21 +375,21 @@ server.registerTool(
         out.push(item);
       }
     }
-    return out.length ? out.slice(0, 60) : "Nenhum endpoint encontrado. Tenta outras palavras.";
+    return out.length ? out.slice(0, 60) : "No endpoint found. Try other words.";
   })
 );
 
 server.registerTool(
   "cosmos_api_request",
   {
-    title: "Pedido livre à API do Cosmos",
+    title: "Raw Cosmos API request",
     description:
-      "Faz qualquer pedido à API do Cosmos. 'path' é relativo, ex.: /api/volumes ou /api/backups (o prefixo /cosmos é acrescentado). Usa cosmos_find_endpoints para descobrir caminhos e corpos.",
+      "Send any request to the Cosmos API. 'path' is relative, e.g. /api/volumes or /api/backups (the /cosmos prefix is added). Use cosmos_find_endpoints to discover paths and bodies.",
     inputSchema: {
       method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
       path: z.string(),
       query: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
-      body: z.any().optional().describe("Corpo JSON do pedido"),
+      body: z.any().optional().describe("JSON request body"),
       timeoutSeconds: z.number().int().min(5).max(1800).optional(),
     },
     annotations: DANGER,
@@ -399,4 +401,4 @@ server.registerTool(
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error(`[cosmos-mcp] Pronto. Cosmos: ${BASE_URL || "(COSMOS_URL em falta)"}`);
+console.error(`[cosmos-mcp] Ready. Cosmos: ${BASE_URL || "(COSMOS_URL missing)"}`);
