@@ -2,6 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/cosmos-cloud-mcp)](https://www.npmjs.com/package/cosmos-cloud-mcp)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![cosmos-cloud-mcp MCP server](https://glama.ai/mcp/servers/snaffey/cosmos-cloud-mcp/badges/score.svg)](https://glama.ai/mcp/servers/snaffey/cosmos-cloud-mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.snaffey%2Fcosmos--cloud--mcp-6E56CF)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.snaffey/cosmos-cloud-mcp)
 
 An [MCP](https://modelcontextprotocol.io) server for [Cosmos Cloud](https://github.com/azukaar/Cosmos-Server) (Cosmos-Server). It lets Claude, or any other MCP client, look after your self-hosted server: list ServApps, read logs, restart or recreate containers, deploy compose stacks, manage reverse-proxy routes and call any endpoint of the Cosmos REST API.
@@ -27,6 +28,13 @@ It authenticates with a Cosmos **API token**, so your admin password is never in
 | `cosmos_api_request` | Raw request to any API endpoint (backups, users, volumes, cron, alerts, config…) |
 
 Tools that delete or change configuration carry the MCP `destructiveHint`, so clients such as Claude ask for confirmation before running them.
+
+## Try it on Glama
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/snaffey/cosmos-cloud-mcp). There you can:
+
+- browse its tools and check its quality score
+- test it online with the [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## Requirements
 
